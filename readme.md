@@ -1,16 +1,16 @@
 # このMODについて
-Lua部分はGeminiが,Python部分は私(saradaabura)が作成した。
+Lua部分はGemini,Claudeが,Python部分は私(saradaabura)が作成した。
+minecloniaで日本語を打つことができる看板が追加されるMOD。  
 
-minecloniaで日本語を打つことができる看板が追加されるMOD。
+[![ContentDB](https://content.luanti.org/packages/saradaabura/jp_signs/shields/title/)](https://content.luanti.org/packages/saradaabura/jp_signs/)  
+
 # 動作確認
 - Mineclonia 0.120.1
 - Luanti 5.15 x64
 - Luanti dev-5.16
+- Luanti 5.18.1
 # 問題
-- ~~(さっきも書いたけど)漢字使えない~~
-- ~~濁点・半濁点も不完全~~
-**常用漢字を"https://github.com/PaddlePaddle/PaddleOCR/blob/release/2.7/ppocr/utils/dict/japan_dict.txt"から取得するようにしたので、一般的な漢字はサポート**
-- メディアたくさん→ロード時間かかる(約4400個のファイル,計660KB)
+2.0.4では、特に問題ありませんが、確認された場合はissuesに送ってください。
 
 # To Do
 - 対応する文字を増やす
@@ -20,8 +20,7 @@ minecloniaで日本語を打つことができる看板が追加されるMOD。
 
 # 使い方
 ### とりあえず使いたい方は,,,
-- 左のReleaseから```jp_signs.7z```or```jp_signs.zip```をダウンロードする。
-- 展開し、luanti内のmodsフォルダにコピー・移動
+- ContentDBで"jp_signs"と検索、インストール
 - ワールド設定でこのModを有効にする
 
 ### 他の文字にも対応させたい場合
