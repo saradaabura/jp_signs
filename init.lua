@@ -1,5 +1,18 @@
 local modname = minetest.get_current_modname()
 
+local modpath = minetest.get_modpath(modname)
+
+local font_index = (function()
+    local f = io.open(modpath .. "/font_index.json", "r")
+    if not f then
+        minetest.log("error", "[jp_signs] font_index.json が見つかりません")
+        return nil
+    end
+    local data = minetest.parse_json(f:read("*a"))
+    f:close()
+    return data
+end)()
+
 local is_mcl = minetest.get_modpath("mcl_core") ~= nil
 local plank_node = is_mcl and "mcl_core:wood" or "default:wood"
 local plank_def = minetest.registered_nodes[plank_node]
@@ -19,6 +32,9 @@ local function char_to_hex(char)
         local b2 = string.byte(char, 2)
         local b3 = string.byte(char, 3)
         cp = (b1 - 224) * 4096 + (b2 - 128) * 64 + (b3 - 128)
+    elseif b1 < 248 then
+        local b2, b3, b4 = string.byte(char, 2, 4)
+        cp = (b1 - 240) * 262144 + (b2 - 128) * 4096 + (b3 - 128) * 64 + (b4 - 128)
     end
     return string.format("%x", cp)
 end
@@ -35,23 +51,31 @@ end
 
 -- 3. テクスチャ合成コマンドを生成する関数
 local function generate_texture_string(text)
-    if not text or text == "" then return "blank.png" end
-    
+    if not font_index or not text or text == "" then return "blank.png" end
+
+    local cols, rows = font_index.cols, font_index.rows
+    local per_page = cols * rows
     local chars = utf8_to_table(text)
     local texture_command = "[combine:128x128"
     local x, y = 0, 0
     local has_char = false
 
     for _, char in ipairs(chars) do
-        local hex = char_to_hex(char)
-        if hex then
-            -- Pythonで生成した Unicode番号のファイル名を参照
-            local char_img = "jp_f_" .. hex .. ".png"
-            texture_command = texture_command .. ":" .. x .. "," .. y .. "=" .. char_img
+        local idx = font_index.chars[char_to_hex(char)]
+        if idx then
+            local page  = math.floor(idx / per_page)
+            local local_i = idx % per_page
+            local col = local_i % cols
+            local row = math.floor(local_i / cols)
+            local atlas = font_index.pages[page + 1]
+
+            -- アトラスから1マス切り出して配置
+            texture_command = texture_command .. ":" .. x .. "," .. y ..
+                "=(" .. atlas .. "\\^[sheet\\:" .. cols .. "x" .. rows ..
+                "\\:" .. col .. "," .. row .. ")"
             has_char = true
         end
 
-        -- 1文字16pxで配置
         x = x + 16
         if x > 112 then
             x = 0
