@@ -1,5 +1,9 @@
 local modname = minetest.get_current_modname()
 
+local is_mcl = minetest.get_modpath("mcl_core") ~= nil
+local plank_node = is_mcl and "mcl_core:wood" or "default:wood"
+local plank_def = minetest.registered_nodes[plank_node]
+local board_tiles = (plank_def and plank_def.tiles) or {"default_wood.png"}
 -- 1. 文字をUnicode番号(16進数)に変換する関数
 -- これにより「あ」と「ぁ」、「A」と「a」を確実に区別して画像を読み込みます
 local function char_to_hex(char)
@@ -80,7 +84,7 @@ minetest.register_entity("jp_signs:text_entity", {
 minetest.register_node("jp_signs:board", {
     description = "日本語対応看板 (最終調整版)",
     drawtype = "nodebox",
-    tiles = {"default_wood.png"},
+    tiles = board_tiles,
     paramtype = "light",
     paramtype2 = "facedir",
     node_box = {
@@ -142,4 +146,13 @@ minetest.register_node("jp_signs:board", {
             end
         end
     end,
+})
+-- クラフト: 板材9個 → 看板16個
+minetest.register_craft({
+    output = "jp_signs:board 16",
+    recipe = {
+        {"group:wood", "group:wood", "group:wood"},
+        {"group:wood", "group:wood", "group:wood"},
+        {"group:wood", "group:wood", "group:wood"},
+    },
 })
