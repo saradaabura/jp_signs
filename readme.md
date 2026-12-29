@@ -1,6 +1,6 @@
 # このMODについて
 Lua部分はGemini,Claudeが,Python部分は私(saradaabura)が作成した。
-minecloniaで日本語を打つことができる看板が追加されるMOD。  
+minecloniaやminetestで日本語を打つことができる看板が追加されるMOD。  
 
 [![ContentDB](https://content.luanti.org/packages/saradaabura/jp_signs/shields/title/)](https://content.luanti.org/packages/saradaabura/jp_signs/)  
 
@@ -15,13 +15,15 @@ minecloniaで日本語を打つことができる看板が追加されるMOD。
 # To Do
 - 対応する文字を増やす
 - バリエーションを増やす(看板自体のテクスチャ)
-- ファイルサイズの軽量化
 - フォント変更に対応
 
 # 使い方
 ### とりあえず使いたい方は,,,
 - ContentDBで"jp_signs"と検索、インストール
 - ワールド設定でこのModを有効にする
+### ワールド内では
+- クリエイティブでは、インベントリから取り出す
+- サバイバルでは木材(板材?)を9つ作業台で並べて作成。16個手に入る
 
 ### 他の文字にも対応させたい場合
 - このリポジトリをクローンする。
