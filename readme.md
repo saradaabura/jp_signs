@@ -1,5 +1,5 @@
 # このMODについて
-Lua部分はGemini,Claudeが,Python部分は私(saradaabura)が作成した。
+Lua部分はGemini,Claudeが,Python部分は私(saradaabura)が作成しました。
 minecloniaやminetestで日本語を打つことができる看板が追加されるMOD。  
 
 [![ContentDB](https://content.luanti.org/packages/saradaabura/jp_signs/shields/title/)](https://content.luanti.org/packages/saradaabura/jp_signs/)  
