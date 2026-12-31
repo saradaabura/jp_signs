@@ -3,7 +3,8 @@ local modpath = minetest.get_modpath(modname)
 
 local ENTITY_NAME = "jp_signs:text_entity"
 local NODE_NAME   = "jp_signs:board"
-local MAX_CHARS   = 64          -- 8文字 x 8行
+local MAX_CHARS   = 64          -- 8文字 x 8行(タグは数えない)
+local MAX_RAW     = 1024        -- タグを含む保存上の上限(文字数)
 local ENTITY_OFFSET = 0.395
 
 ----------------------------------------------------------------
@@ -123,11 +124,71 @@ local function utf8_to_table(str)
     return t
 end
 
--- 最大文字数に切り詰める
+-- 保存する文字列の長さを制限する(タグを含む)
 local function limit_text(text)
     local chars = utf8_to_table(text)
-    if #chars <= MAX_CHARS then return text end
-    return table.concat(chars, "", 1, MAX_CHARS)
+    if #chars <= MAX_RAW then return text end
+    return table.concat(chars, "", 1, MAX_RAW)
+end
+
+-- タグを解析して {char, color, bold} の並びにする
+-- <RRGGBB>…</RRGGBB> は色、<b>…</b> は太字。それ以外はそのまま表示する
+local function parse_markup(text)
+    local result, stack = {}, {}
+    local pos, len = 1, #text
+
+    while pos <= len and #result < MAX_CHARS do
+        local is_tag = false
+        local slash, name, next_pos = text:match("^<(/?)(%w+)>()", pos)
+        if name then
+            name = name:lower()
+            if name == "b" or (#name == 6 and name:match("^%x+$")) then
+                if slash == "" then
+                    table.insert(stack, name)
+                    is_tag = true
+                else
+                    -- 対応する一番内側の開始タグを閉じる
+                    for i = #stack, 1, -1 do
+                        if stack[i] == name then
+                            table.remove(stack, i)
+                            is_tag = true
+                            break
+                        end
+                    end
+                end
+            end
+        end
+
+        if is_tag then
+            pos = next_pos
+        else
+            local char = text:match("^[%z\1-\127\194-\244][\128-\191]*", pos)
+            if char then
+                local color, bold = nil, false
+                for _, tag in ipairs(stack) do
+                    if tag == "b" then
+                        bold = true
+                    else
+                        color = tag
+                    end
+                end
+                table.insert(result, {char = char, color = color, bold = bold})
+                pos = pos + #char
+            else
+                pos = pos + 1   -- 不正なバイトは飛ばす
+            end
+        end
+    end
+    return result
+end
+
+-- タグを除いた文字列(infotext 用)
+local function strip_markup(text)
+    local t = {}
+    for _, c in ipairs(parse_markup(text)) do
+        table.insert(t, c.char)
+    end
+    return table.concat(t)
 end
 
 -- テクスチャ合成コマンド(アトラスから1マスずつ切り出す)
@@ -136,13 +197,11 @@ local function generate_texture_string(text)
 
     local cols, rows = font_index.cols, font_index.rows
     local per_page = cols * rows
-    local chars = utf8_to_table(text)
-    local texture_command = "[combine:128x128"
+    local parts = {"[combine:128x128"}
     local x, y = 0, 0
-    local has_char = false
 
-    for _, char in ipairs(chars) do
-        local hex = char_to_hex(char)
+    for _, c in ipairs(parse_markup(text)) do
+        local hex = char_to_hex(c.char)
         local idx = hex and font_index.chars[hex]
         if idx then
             local page    = math.floor(idx / per_page)
@@ -151,10 +210,16 @@ local function generate_texture_string(text)
             local row = math.floor(local_i / cols)
             local atlas = font_index.pages[page + 1]
 
-            texture_command = texture_command .. ":" .. x .. "," .. y ..
-                "=(" .. atlas .. "\\^[sheet\\:" .. cols .. "x" .. rows ..
-                "\\:" .. col .. "," .. row .. ")"
-            has_char = true
+            local glyph = atlas .. "\\^[sheet\\:" .. cols .. "x" .. rows ..
+                "\\:" .. col .. "," .. row
+            if c.color then
+                glyph = glyph .. "\\^[colorize\\:#" .. c.color .. "\\:255"
+            end
+
+            table.insert(parts, x .. "," .. y .. "=(" .. glyph .. ")")
+            if c.bold then   -- 1ピクセル右にもう一度重ねて太くする
+                table.insert(parts, (x + 1) .. "," .. y .. "=(" .. glyph .. ")")
+            end
         end
 
         x = x + 16
@@ -162,9 +227,10 @@ local function generate_texture_string(text)
             x = 0
             y = y + 16
         end
-        if y > 112 then break end
     end
-    return has_char and texture_command or "blank.png"
+
+    if #parts == 1 then return "blank.png" end
+    return table.concat(parts, ":")
 end
 
 ----------------------------------------------------------------
@@ -231,10 +297,10 @@ end
 -- 4. 看板データの操作
 ----------------------------------------------------------------
 local function build_formspec(text)
-    return "size[4,2.5]" ..
-        "field[0.5,1;3,1;text;表示する文字;" ..
+    return "size[8,2.5]" ..
+        "field[0.5,1;7.5,1;text;表示する文字;" ..
         minetest.formspec_escape(text or "") .. "]" ..
-        "button_exit[1,1.8;2,1;ok;確定]"
+        "button_exit[3,1.8;2,1;ok;確定]"
 end
 
 -- 文字を取得。DBに無ければ旧バージョンの infotext(「文字」)から移行
@@ -281,7 +347,7 @@ local function set_text(pos, text)
     else
         sign_db.set(pos, text)
         -- infotext は表示用(旧バージョンとの互換のため形式を維持)
-        meta:set_string("infotext", "「" .. text .. "」")
+        meta:set_string("infotext", "「" .. strip_markup(text) .. "」")
         spawn_text_entity(pos, text)
     end
     meta:set_string("formspec", build_formspec(text))
