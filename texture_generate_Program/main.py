@@ -8,6 +8,7 @@ from PIL import Image, ImageFont, ImageDraw
 import requests
 
 # --- 設定 ---
+# フォントの指定
 FONT_PATH = "C:/Windows/Fonts/msgothic.ttc"
 FONT_SIZE = 14
 CHAR_SIZE = 16
